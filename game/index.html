@@ -1,0 +1,1216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sundara Vale — Lantern Courier</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #17351f; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #fff8e7; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel {
+    position: fixed; z-index: 5; background: rgba(24, 38, 28, 0.9);
+    border: 1px solid rgba(255, 214, 140, 0.55); border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.35); backdrop-filter: blur(3px);
+  }
+  #brand { top: 16px; left: 16px; padding: 10px 16px 9px; }
+  #brand h1 { margin: 0; font-size: 21px; letter-spacing: 0.06em; color: #ffe3a3; }
+  #brand p { margin: 2px 0 0; font-size: 12.5px; color: #d9e8cf; font-style: italic; }
+  #stats { top: 16px; right: 16px; padding: 10px 16px; text-align: right; min-width: 168px; }
+  #stats .coins { font-size: 20px; color: #ffd76a; font-weight: bold; }
+  #stats .district { font-size: 13px; color: #e6f0da; margin-top: 2px; }
+  #stats .clock { font-size: 12px; color: #bcd3ae; margin-top: 2px; }
+  #quest { left: 16px; bottom: 58px; width: 330px; padding: 14px 16px; }
+  #quest .kicker { font-size: 11px; letter-spacing: 0.22em; color: #ffcf87; text-transform: uppercase; }
+  #quest h2 { margin: 4px 0 5px; font-size: 18px; color: #fff3d6; }
+  #quest p { margin: 0; font-size: 13.5px; line-height: 1.45; color: #eef3df; }
+  #quest .dest { margin-top: 8px; font-size: 13.5px; color: #ffe3a3; }
+  #quest .dist { font-size: 12.5px; color: #cfe3bd; font-weight: bold; }
+  #quest .bar { height: 8px; margin-top: 10px; border-radius: 99px; background: rgba(255,255,255,0.16); overflow: hidden; }
+  #quest .bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #ffb84d, #ffe08a); border-radius: 99px; }
+  #minimapWrap { right: 16px; bottom: 58px; padding: 10px; text-align: center; }
+  #minimap { display: block; border-radius: 9px; background: #2d5a34; }
+  #minimapWrap span { display: block; margin-top: 6px; font-size: 11.5px; color: #d9e8cf; letter-spacing: 0.14em; }
+  #controls {
+    left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 16px;
+    font-size: 12.5px; color: #eef3df; white-space: nowrap;
+  }
+  kbd {
+    font-family: inherit; font-size: 11.5px; background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.35); border-bottom-width: 2px;
+    border-radius: 5px; padding: 1px 6px; color: #ffe9bb;
+  }
+  #prompt {
+    left: 50%; bottom: 118px; transform: translateX(-50%); padding: 10px 18px;
+    font-size: 14.5px; color: #fff3d6; display: none;
+  }
+  #banner {
+    left: 50%; top: 92px; transform: translateX(-50%); padding: 14px 30px; text-align: center;
+    display: none; border-color: rgba(255, 215, 106, 0.9);
+  }
+  #banner h2 { margin: 0; font-size: 24px; color: #ffd76a; letter-spacing: 0.08em; }
+  #banner p { margin: 4px 0 0; font-size: 14px; color: #fff3d6; }
+  #title {
+    position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+    background: radial-gradient(ellipse at 50% 38%, rgba(20,40,24,0.08), rgba(10,24,14,0.62) 78%);
+  }
+  #title .kicker { letter-spacing: 0.42em; font-size: 13px; color: #ffdf9e; text-transform: uppercase; }
+  #title h1 {
+    margin: 10px 0 4px; font-size: clamp(42px, 6vw, 64px); line-height: 1.02; color: #fff3d6;
+    text-shadow: 0 4px 22px rgba(0,0,0,0.55);
+  }
+  #title h2 { margin: 0; font-size: clamp(19px, 2.4vw, 26px); font-style: italic; font-weight: normal; color: #ffe3a3; }
+  #title .story { max-width: 620px; margin: 20px 0 26px; font-size: 15.5px; line-height: 1.65; color: #f4f7e8;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.7); }
+  #startBtn {
+    font-family: inherit; font-size: 17px; font-weight: bold; letter-spacing: 0.05em;
+    color: #3a2405; background: linear-gradient(180deg, #ffe08a, #ffb84d);
+    border: 0; border-radius: 99px; padding: 16px 46px; min-height: 54px; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+  }
+  #startBtn:hover { filter: brightness(1.07); }
+  #startBtn:focus-visible { outline: 3px solid #fff3d6; outline-offset: 3px; }
+  #title .chips { margin-top: 24px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  #title .chips span {
+    font-size: 12.5px; color: #eef3df; background: rgba(24,38,28,0.82);
+    border: 1px solid rgba(255,214,140,0.45); border-radius: 99px; padding: 6px 13px;
+  }
+  body.pre-start .panel { opacity: 0; pointer-events: none; }
+  #mapOverlay {
+    position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center;
+    background: rgba(8, 18, 10, 0.66); padding: 22px;
+  }
+  #mapCard {
+    background: #f3e5c3; color: #3d2c14; border-radius: 18px; padding: 18px 20px 14px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55); max-width: 96vw;
+  }
+  #mapCard h2 { margin: 0 0 2px; font-size: 24px; letter-spacing: 0.04em; }
+  #mapCard p { margin: 0 0 10px; font-size: 13px; font-style: italic; color: #6b5326; }
+  #bigmap { display: block; border-radius: 12px; border: 2px solid #c9a86a; max-width: 100%; }
+  #mapCard .legend { display: flex; gap: 18px; margin-top: 10px; font-size: 12.5px; flex-wrap: wrap; }
+  #mapCard .legend b { color: #8a5a12; }
+  @media (max-width: 760px) {
+    #quest { width: 250px; bottom: 104px; }
+    #minimapWrap { display: none; }
+    #controls { white-space: normal; text-align: center; width: 92vw; }
+    #brand p { display: none; }
+  }
+</style>
+</head>
+<body class="pre-start">
+<canvas id="game"></canvas>
+
+<div class="panel" id="brand"><h1>SUNDARA VALE</h1><p>lantern courier of the green valley</p></div>
+<div class="panel" id="stats">
+  <div class="coins">🪙 <span id="coinCount">0</span></div>
+  <div class="district" id="district">Market Square</div>
+  <div class="clock" id="clock">Morning · Day 1</div>
+</div>
+<div class="panel" id="quest">
+  <div class="kicker" id="questKicker">Lantern Post · 1 of 5</div>
+  <h2 id="questTitle">A parcel for the miller</h2>
+  <p id="questText">Pick up the sealed lantern parcel.</p>
+  <div class="dest" id="questDest">→ Market Square</div>
+  <div class="dist" id="questDist"></div>
+  <div class="bar"><i id="questBar"></i></div>
+</div>
+<div class="panel" id="minimapWrap"><canvas id="minimap" width="196" height="132"></canvas><span>VALE MAP · M</span></div>
+<div class="panel" id="controls">
+  <kbd>WASD</kbd> walk · <kbd>Shift</kbd> sprint · <kbd>E</kbd> pick up / deliver ·
+  <kbd>F</kbd> scooter · <kbd>M</kbd> map · click to walk there
+</div>
+<div class="panel" id="prompt"></div>
+<div class="panel" id="banner"><h2 id="bannerTitle">DELIVERED</h2><p id="bannerText"></p></div>
+
+<div id="title">
+  <div class="kicker">An open-world courier tale</div>
+  <h1>SUNDARA VALE</h1>
+  <h2>— Lantern Courier —</h2>
+  <p class="story">Cross a living valley of rice terraces, pine woods, a winding river and nine
+  named landmarks. Ride your scooter, meet the villagers, and carry five sealed lantern parcels
+  from the market to the lighthouse before the festival lights are lit.</p>
+  <button id="startBtn" type="button">▶&ensp;Start Journey</button>
+  <div class="chips">
+    <span>🗺 9 landmarks</span><span>🛵 ride the scooter</span><span>🏮 5 deliveries</span>
+    <span>⌨ WASD + mouse</span><span>🌿 one whole valley</span>
+  </div>
+</div>
+
+<div id="mapOverlay">
+  <div id="mapCard">
+    <h2>Map of Sundara Vale</h2>
+    <p>Follow the golden route to the starred target. Press M or Esc to return.</p>
+    <canvas id="bigmap" width="980" height="560"></canvas>
+    <div class="legend">
+      <span><b>★</b> delivery target</span><span><b>●</b> you</span>
+      <span><b>━</b> golden route</span><span><b>≈</b> River Sunda</span>
+      <span><b>⌂</b> landmark</span>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* Sundara Vale — Lantern Courier.
+   A single-file, offline, open-world canvas game. No network, no external assets:
+   every tree, house, villager and lantern below is drawn by this code. */
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const minimap = document.getElementById('minimap');
+const mctx = minimap.getContext('2d');
+const bigmap = document.getElementById('bigmap');
+const bctx = bigmap.getContext('2d');
+const $ = (id) => document.getElementById(id);
+
+let viewW = 1280, viewH = 800, dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  viewW = window.innerWidth; viewH = window.innerHeight;
+  canvas.width = Math.round(viewW * dpr);
+  canvas.height = Math.round(viewH * dpr);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ---------- deterministic randomness, so the valley is the same every visit ---------- */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rng = mulberry32(20261225);
+const rand = (lo, hi) => lo + rng() * (hi - lo);
+const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ---------- the valley ---------- */
+const WORLD = { w: 3600, h: 2400 };
+const RIVER = [
+  [-80, 620], [420, 700], [860, 600], [1260, 760], [1620, 980],
+  [1980, 1120], [2380, 1080], [2760, 1280], [3160, 1420], [3680, 1500],
+];
+const BRIDGE = { x: 1800, y: 1052, w: 210, h: 120 };
+const ROADS = [
+  [[620, 1180], [1120, 1080], [1800, 1052], [2520, 900], [3060, 620]],
+  [[620, 1180], [760, 1620], [1120, 1960], [1760, 2080], [2480, 1980], [3060, 1760]],
+  [[1120, 1080], [980, 620], [1240, 330]],
+  [[2520, 900], [2720, 1420], [3060, 1760]],
+  [[620, 1180], [420, 820], [520, 430]],
+];
+
+const LANDMARKS = [
+  { id: 'market',    name: 'Market Square',        x: 620,  y: 1180, kind: 'market',    color: '#e2703a' },
+  { id: 'windmill',  name: 'Amber Windmill',       x: 1240, y: 330,  kind: 'windmill',  color: '#d9a441' },
+  { id: 'terraces',  name: 'Jade Rice Terraces',   x: 1120, y: 1960, kind: 'terraces',  color: '#7fb069' },
+  { id: 'shrine',    name: 'Tea Garden Shrine',    x: 520,  y: 430,  kind: 'shrine',    color: '#c75146' },
+  { id: 'pines',     name: 'Whispering Pines',     x: 1760, y: 2080, kind: 'pines',     color: '#2d6a4f' },
+  { id: 'waterfall', name: 'Azure Waterfall',      x: 2520, y: 900,  kind: 'waterfall', color: '#4d96ff' },
+  { id: 'lighthouse',name: 'Solstice Lighthouse',  x: 3060, y: 620,  kind: 'lighthouse',color: '#e63946' },
+  { id: 'harbor',    name: 'Old Harbor',           x: 3060, y: 1760, kind: 'harbor',    color: '#457b9d' },
+  { id: 'village',   name: 'Riverwatch Village',   x: 2480, y: 1980, kind: 'village',   color: '#bc6c25' },
+];
+const byId = (id) => LANDMARKS.find((l) => l.id === id);
+
+const QUESTS = [
+  { title: 'A parcel for the miller', from: 'market', to: 'windmill', reward: 30,
+    text: 'The miller needs a sealed lantern before dusk. Collect it at the market post.' },
+  { title: 'Tea for the shrine keeper', from: 'windmill', to: 'shrine', reward: 35,
+    text: 'Carry the miller\u2019s tea parcel west to the Tea Garden Shrine.' },
+  { title: 'Seeds for the terraces', from: 'shrine', to: 'terraces', reward: 40,
+    text: 'Blessed seed lanterns for the Jade Rice Terraces, far to the south.' },
+  { title: 'A sailor\u2019s letter', from: 'terraces', to: 'harbor', reward: 55,
+    text: 'Cross the whole valley east. The harbor master waits at Old Harbor.' },
+  { title: 'Light the lighthouse', from: 'harbor', to: 'lighthouse', reward: 80,
+    text: 'The final parcel: the festival lantern for the Solstice Lighthouse.' },
+];
+
+const NPC_DEFS = [
+  { name: 'Sari', home: 'market', color: '#e2703a', line: 'Fresh mangoes! Mind the lanterns, courier.' },
+  { name: 'Bimo', home: 'market', color: '#457b9d', line: 'Your scooter sounds thirsty. Ride safe!' },
+  { name: 'Ratna', home: 'windmill', color: '#d9a441', line: 'The sails turn best when the valley breathes.' },
+  { name: 'Pak Darto', home: 'terraces', color: '#7fb069', line: 'Water finds its level, and so do we.' },
+  { name: 'Laras', home: 'shrine', color: '#c75146', line: 'Leave a wish under the tea trees.' },
+  { name: 'Joko', home: 'harbor', color: '#1d3557', line: 'Tide is turning. Boats rest, lanterns wake.' },
+  { name: 'Maya', home: 'village', color: '#bc6c25', line: 'Riverwatch sees every traveller first.' },
+  { name: 'Tono', home: 'waterfall', color: '#4d96ff', line: 'Hear that? Azure Falls never sleeps.' },
+  { name: 'Nina', home: 'pines', color: '#2d6a4f', line: 'The pines whisper directions if you listen.' },
+  { name: 'Rudi', home: 'lighthouse', color: '#e63946', line: 'One more lantern and the coast will glow.' },
+];
+
+/* scattered decoration, generated once */
+const trees = [], pines = [], houses = [], stalls = [], lamps = [], flowers = [], rocks = [], coins = [];
+function scatter() {
+  for (let i = 0; i < 520; i++) {
+    const x = rand(40, WORLD.w - 40), y = rand(40, WORLD.h - 40);
+    if (nearRoad(x, y, 58) || nearRiver(x, y, 66)) continue;
+    if (LANDMARKS.some((l) => dist(x, y, l.x, l.y) < 150)) continue;
+    trees.push({ x, y, r: rand(17, 34), tone: rng() });
+  }
+  for (let i = 0; i < 240; i++) {
+    const x = rand(1250, 2350), y = rand(1780, 2340);
+    if (nearRoad(x, y, 52)) continue;
+    pines.push({ x, y, s: rand(0.8, 1.5) });
+  }
+  const houseSpots = [
+    [470, 1040], [790, 1030], [450, 1330], [810, 1340], [2360, 1860], [2610, 1870],
+    [2350, 2110], [2620, 2100], [2960, 1620], [3170, 1630], [1080, 450], [1400, 430],
+  ];
+  for (const [x, y] of houseSpots) houses.push({ x, y, w: rand(86, 118), h: rand(64, 84), tone: rng() });
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    stalls.push({ x: 620 + Math.cos(a) * rand(150, 215), y: 1180 + Math.sin(a) * rand(120, 175), tone: rng() });
+  }
+  for (const road of ROADS) {
+    for (let i = 0; i < road.length - 1; i++) {
+      const [ax, ay] = road[i], [bx, by] = road[i + 1];
+      const steps = Math.floor(dist(ax, ay, bx, by) / 230);
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        lamps.push({ x: lerp(ax, bx, t) + rand(-26, 26), y: lerp(ay, by, t) + rand(-26, 26) });
+      }
+    }
+  }
+  for (let i = 0; i < 700; i++) flowers.push({ x: rand(30, WORLD.w - 30), y: rand(30, WORLD.h - 30), tone: rng() });
+  for (let i = 0; i < 90; i++) rocks.push({ x: rand(40, WORLD.w - 40), y: rand(40, WORLD.h - 40), r: rand(8, 26) });
+  for (let i = 0; i < 36; i++) {
+    const road = pick(ROADS), seg = Math.floor(rng() * (road.length - 1)), t = rng();
+    coins.push({
+      x: lerp(road[seg][0], road[seg + 1][0], t) + rand(-70, 70),
+      y: lerp(road[seg][1], road[seg + 1][1], t) + rand(-70, 70),
+      taken: false, phase: rng() * 6.28,
+    });
+  }
+}
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+  return dist(px, py, ax + dx * t, ay + dy * t);
+}
+function nearRoad(x, y, pad) {
+  return ROADS.some((road) => road.some((p, i) => i > 0 && segDist(x, y, road[i - 1][0], road[i - 1][1], p[0], p[1]) < pad));
+}
+function nearRiver(x, y, pad) {
+  return RIVER.some((p, i) => i > 0 && segDist(x, y, RIVER[i - 1][0], RIVER[i - 1][1], p[0], p[1]) < pad);
+}
+scatter();
+
+const fireflies = Array.from({ length: 70 }, () => ({
+  x: rand(0, WORLD.w), y: rand(0, WORLD.h), phase: rng() * 6.28, speed: rand(4, 14),
+}));
+const clouds = Array.from({ length: 14 }, () => ({
+  x: rand(0, WORLD.w), y: rand(0, WORLD.h), r: rand(180, 420), speed: rand(3, 9),
+}));
+
+/* ---------- game state ---------- */
+const player = { x: 620, y: 1265, vx: 0, vy: 0, angle: -Math.PI / 2, walk: 0, moving: false };
+const scooter = { x: 700, y: 1295, angle: -0.6, ridden: false };
+const npcs = NPC_DEFS.map((d) => {
+  const home = byId(d.home);
+  return { ...d, x: home.x + rand(-90, 90), y: home.y + rand(-70, 90),
+           tx: home.x, ty: home.y, wait: rand(0, 3), walk: rng() * 6.28 };
+});
+const state = {
+  started: false, mapOpen: false, coins: 0, questIndex: 0, phase: 'pickup',
+  carrying: false, done: false, bannerUntil: 0, dayTime: 0.32, elapsed: 0,
+  clickTarget: null, message: '',
+};
+const keys = new Set();
+let audio = null;
+function beep(freq, dur = 0.12, type = 'sine', gain = 0.05) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audio.createOscillator(), g = audio.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    g.gain.setValueAtTime(gain, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+    osc.connect(g).connect(audio.destination);
+    osc.start(); osc.stop(audio.currentTime + dur);
+  } catch (e) { /* sound is decoration; never break the game for it */ }
+}
+function chime() { beep(880, 0.14); setTimeout(() => beep(1318, 0.2), 90); }
+
+function questTarget() {
+  if (state.done) return null;
+  const q = QUESTS[state.questIndex];
+  return byId(state.phase === 'pickup' ? q.from : q.to);
+}
+function showBanner(title, text, seconds = 3.2) {
+  $('bannerTitle').textContent = title;
+  $('bannerText').textContent = text;
+  $('banner').style.display = 'block';
+  state.bannerUntil = state.elapsed + seconds;
+}
+function refreshQuestHud() {
+  const q = QUESTS[state.questIndex];
+  if (state.done) {
+    $('questKicker').textContent = 'Lantern Post · complete';
+    $('questTitle').textContent = 'Keeper of the Vale';
+    $('questText').textContent = 'All five parcels delivered. The festival lights are lit — roam the valley freely.';
+    $('questDest').textContent = '★ Sundara Vale';
+    $('questBar').style.width = '100%';
+    return;
+  }
+  $('questKicker').textContent = `Lantern Post · ${state.questIndex + 1} of ${QUESTS.length}`;
+  $('questTitle').textContent = q.title;
+  $('questText').textContent = state.phase === 'pickup'
+    ? q.text
+    : `Parcel secured. Carry it to ${byId(q.to).name} and press E to deliver.`;
+  const target = questTarget();
+  $('questDest').textContent = `${state.phase === 'pickup' ? '◎ Collect at' : '→ Deliver to'} ${target.name}`;
+  const phaseShare = state.phase === 'deliver' ? 0.5 : 0;
+  $('questBar').style.width = `${((state.questIndex + phaseShare) / QUESTS.length) * 100}%`;
+}
+function startGame() {
+  if (state.started) return;
+  state.started = true;
+  document.body.classList.remove('pre-start');
+  $('title').style.display = 'none';
+  refreshQuestHud();
+  showBanner('SUNDARA VALE', 'Collect the first parcel at Market Square.', 3);
+  beep(659, 0.16);
+}
+$('startBtn').addEventListener('click', startGame);
+
+function interact() {
+  if (!state.started || state.done) return;
+  const target = questTarget();
+  if (!target || dist(player.x, player.y, target.x, target.y) > 120) return;
+  const q = QUESTS[state.questIndex];
+  if (state.phase === 'pickup') {
+    state.phase = 'deliver';
+    state.carrying = true;
+    showBanner('PARCEL SECURED', `Carry it to ${byId(q.to).name}. Follow the golden route.`);
+    chime();
+  } else {
+    state.carrying = false;
+    state.coins += q.reward;
+    state.questIndex += 1;
+    state.phase = 'pickup';
+    if (state.questIndex >= QUESTS.length) {
+      state.done = true;
+      showBanner('KEEPER OF THE VALE', 'All five lanterns delivered. The festival begins!', 6);
+    } else {
+      showBanner('DELIVERED', `+${q.reward} coins. Next parcel waits at ${byId(QUESTS[state.questIndex].from).name}.`);
+    }
+    chime();
+  }
+  $('coinCount').textContent = state.coins;
+  refreshQuestHud();
+}
+function toggleScooter() {
+  if (!state.started) return;
+  if (scooter.ridden) {
+    scooter.ridden = false;
+    scooter.x = player.x + Math.cos(player.angle + 1.4) * 42;
+    scooter.y = player.y + Math.sin(player.angle + 1.4) * 42;
+    scooter.angle = player.angle;
+    beep(330, 0.1, 'triangle');
+  } else if (dist(player.x, player.y, scooter.x, scooter.y) < 90) {
+    scooter.ridden = true;
+    beep(523, 0.12, 'triangle');
+    showBanner('SCOOTER', 'WASD to ride. F to hop off.', 1.8);
+  }
+}
+function toggleMap(force) {
+  state.mapOpen = force !== undefined ? force : !state.mapOpen;
+  $('mapOverlay').style.display = state.mapOpen ? 'flex' : 'none';
+  if (state.mapOpen) drawBigMap();
+}
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  keys.add(k);
+  if (!state.started && (k === 'enter' || k === ' ')) { startGame(); return; }
+  if (k === 'e') interact();
+  if (k === 'f') toggleScooter();
+  if (k === 'm') toggleMap();
+  if (k === 'escape') toggleMap(false);
+});
+window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+canvas.addEventListener('pointerdown', (e) => {
+  if (!state.started) return;
+  const cam = camera();
+  state.clickTarget = {
+    x: clamp(cam.x + e.clientX / cam.zoom, 30, WORLD.w - 30),
+    y: clamp(cam.y + e.clientY / cam.zoom, 30, WORLD.h - 30),
+  };
+});
+function camera() {
+  const zoom = clamp(Math.min(viewW / 1280, viewH / 800), 0.62, 1.15);
+  const vw = viewW / zoom, vh = viewH / zoom;
+  return {
+    zoom,
+    x: clamp(player.x - vw / 2, 0, Math.max(0, WORLD.w - vw)),
+    y: clamp(player.y - vh / 2, 0, Math.max(0, WORLD.h - vh)),
+    vw, vh,
+  };
+}
+function blocked(x, y) {
+  if (x < 26 || y < 26 || x > WORLD.w - 26 || y > WORLD.h - 26) return true;
+  const onBridge = Math.abs(x - BRIDGE.x) < BRIDGE.w / 2 && Math.abs(y - BRIDGE.y) < BRIDGE.h / 2;
+  if (!onBridge && nearRiver(x, y, 34)) return true;
+  for (const h of houses) if (Math.abs(x - h.x) < h.w / 2 && Math.abs(y - h.y) < h.h / 2) return true;
+  return false;
+}
+function update(dt) {
+  state.elapsed += dt;
+  state.dayTime = (state.dayTime + dt / 240) % 1;
+  for (const c of clouds) { c.x += c.speed * dt; if (c.x - c.r > WORLD.w) c.x = -c.r; }
+  for (const f of fireflies) {
+    f.x += Math.cos(state.elapsed * 0.7 + f.phase) * f.speed * dt;
+    f.y += Math.sin(state.elapsed * 0.9 + f.phase) * f.speed * dt;
+  }
+  for (const n of npcs) {
+    n.wait -= dt;
+    if (n.wait <= 0) {
+      const home = byId(n.home);
+      n.tx = home.x + rand(-130, 130); n.ty = home.y + rand(-95, 95);
+      n.wait = rand(2.5, 6);
+    }
+    const d = dist(n.x, n.y, n.tx, n.ty);
+    if (d > 6) {
+      n.x += ((n.tx - n.x) / d) * 42 * dt;
+      n.y += ((n.ty - n.y) / d) * 42 * dt;
+      n.walk += dt * 7;
+    }
+  }
+  if (!state.started || state.mapOpen) return;
+  let dx = 0, dy = 0;
+  if (keys.has('w') || keys.has('arrowup')) dy -= 1;
+  if (keys.has('s') || keys.has('arrowdown')) dy += 1;
+  if (keys.has('a') || keys.has('arrowleft')) dx -= 1;
+  if (keys.has('d') || keys.has('arrowright')) dx += 1;
+  if (dx || dy) state.clickTarget = null;
+  else if (state.clickTarget) {
+    const d = dist(player.x, player.y, state.clickTarget.x, state.clickTarget.y);
+    if (d < 14) state.clickTarget = null;
+    else { dx = (state.clickTarget.x - player.x) / d; dy = (state.clickTarget.y - player.y) / d; }
+  }
+  const sprint = keys.has('shift');
+  const speed = scooter.ridden ? 430 : sprint ? 285 : 195;
+  player.moving = Boolean(dx || dy);
+  if (player.moving) {
+    const len = Math.hypot(dx, dy);
+    dx /= len; dy /= len;
+    player.angle = Math.atan2(dy, dx);
+    const nx = player.x + dx * speed * dt;
+    const ny = player.y + dy * speed * dt;
+    if (!blocked(nx, player.y)) player.x = nx;
+    if (!blocked(player.x, ny)) player.y = ny;
+    player.walk += dt * (scooter.ridden ? 4 : sprint ? 13 : 10);
+    if (scooter.ridden) { scooter.x = player.x; scooter.y = player.y; scooter.angle = player.angle; }
+  }
+  for (const c of coins) {
+    if (!c.taken && dist(player.x, player.y, c.x, c.y) < 40) {
+      c.taken = true; state.coins += 5;
+      $('coinCount').textContent = state.coins;
+      beep(1175, 0.09);
+    }
+  }
+  const nearest = LANDMARKS.reduce((a, l) =>
+    dist(player.x, player.y, l.x, l.y) < dist(player.x, player.y, a.x, a.y) ? l : a);
+  $('district').textContent = dist(player.x, player.y, nearest.x, nearest.y) < 330
+    ? nearest.name : 'Sundara Vale wilds';
+  const names = ['Dawn', 'Morning', 'Midday', 'Afternoon', 'Golden hour', 'Dusk', 'Night'];
+  $('clock').textContent = `${names[Math.floor(state.dayTime * names.length) % names.length]} · Day 1`;
+  const target = questTarget();
+  if (target) {
+    const metres = Math.round(dist(player.x, player.y, target.x, target.y) / 6);
+    $('questDist').textContent = metres <= 20 ? 'You are here — press E.' : `${metres} m along the golden route`;
+  } else $('questDist').textContent = '';
+  const prompt = $('prompt');
+  if (target && dist(player.x, player.y, target.x, target.y) <= 120) {
+    prompt.innerHTML = state.phase === 'pickup'
+      ? `Press <kbd>E</kbd> to collect the parcel`
+      : `Press <kbd>E</kbd> to deliver the lantern`;
+    prompt.style.display = 'block';
+  } else if (!scooter.ridden && dist(player.x, player.y, scooter.x, scooter.y) < 90) {
+    prompt.innerHTML = `Press <kbd>F</kbd> to ride the scooter`;
+    prompt.style.display = 'block';
+  } else prompt.style.display = 'none';
+  if (state.elapsed > state.bannerUntil) $('banner').style.display = 'none';
+}
+
+/* ---------- drawing helpers ---------- */
+function circle(c, x, y, r, fill) {
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+}
+function ellipse(c, x, y, rx, ry, fill) {
+  c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  c.fillStyle = fill; c.fill();
+}
+function rrect(c, x, y, w, h, r, fill) {
+  c.beginPath(); c.roundRect(x, y, w, h, r);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+}
+function label(c, text, x, y, size = 15, dark = true) {
+  c.font = `bold ${size}px Georgia, serif`;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const w = c.measureText(text).width + 18;
+  rrect(c, x - w / 2, y - size * 0.85, w, size * 1.7, 99, dark ? 'rgba(24,38,28,0.78)' : 'rgba(255,243,214,0.9)');
+  c.fillStyle = dark ? '#fff3d6' : '#3d2c14';
+  c.fillText(text, x, y + 1);
+}
+function shadow(c, x, y, rx, ry) { ellipse(c, x, y, rx, ry, 'rgba(20,40,20,0.25)'); }
+
+function drawGround(c, cam) {
+  const grad = c.createLinearGradient(0, cam.y, 0, cam.y + cam.vh);
+  grad.addColorStop(0, '#79a95c'); grad.addColorStop(0.55, '#679a4e'); grad.addColorStop(1, '#578a42');
+  c.fillStyle = grad;
+  c.fillRect(cam.x - 40, cam.y - 40, cam.vw + 80, cam.vh + 80);
+  /* meadow patches */
+  const patchRng = mulberry32(777);
+  for (let i = 0; i < 130; i++) {
+    const x = patchRng() * WORLD.w, y = patchRng() * WORLD.h;
+    if (x < cam.x - 300 || x > cam.x + cam.vw + 300 || y < cam.y - 300 || y > cam.y + cam.vh + 300) continue;
+    ellipse(c, x, y, 90 + patchRng() * 190, 45 + patchRng() * 90,
+      patchRng() > 0.5 ? 'rgba(150,190,105,0.20)' : 'rgba(70,120,60,0.20)');
+  }
+  /* rice terraces, south-west */
+  for (let i = 0; i < 7; i++) {
+    c.beginPath();
+    c.ellipse(1120, 2010, 430 - i * 52, 250 - i * 30, 0, Math.PI * 0.08, Math.PI * 0.92);
+    c.strokeStyle = i % 2 ? 'rgba(127,176,105,0.85)' : 'rgba(168,213,140,0.9)';
+    c.lineWidth = 30; c.stroke();
+    c.strokeStyle = 'rgba(240,230,190,0.55)'; c.lineWidth = 3; c.stroke();
+  }
+  /* tea garden rows, north-west */
+  c.save();
+  c.translate(520, 430); c.rotate(-0.35);
+  for (let r = -5; r <= 5; r++) {
+    c.beginPath(); c.moveTo(-330, r * 44);
+    c.quadraticCurveTo(0, r * 44 - 36, 330, r * 44);
+    c.strokeStyle = r % 2 ? 'rgba(64,120,70,0.75)' : 'rgba(96,150,84,0.75)';
+    c.lineWidth = 20; c.stroke();
+  }
+  c.restore();
+  /* sandy shore by the harbor */
+  ellipse(c, 3180, 1810, 430, 300, 'rgba(238,214,160,0.85)');
+  ellipse(c, 3180, 1810, 360, 240, 'rgba(244,226,180,0.9)');
+}
+function drawRiver(c) {
+  const path = () => {
+    c.beginPath();
+    c.moveTo(RIVER[0][0], RIVER[0][1]);
+    for (let i = 1; i < RIVER.length - 1; i++) {
+      const mx = (RIVER[i][0] + RIVER[i + 1][0]) / 2;
+      const my = (RIVER[i][1] + RIVER[i + 1][1]) / 2;
+      c.quadraticCurveTo(RIVER[i][0], RIVER[i][1], mx, my);
+    }
+    c.lineTo(RIVER[RIVER.length - 1][0], RIVER[RIVER.length - 1][1]);
+  };
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  path(); c.strokeStyle = '#d9c48f'; c.lineWidth = 118; c.stroke();
+  path(); c.strokeStyle = '#5aa7c7'; c.lineWidth = 96; c.stroke();
+  path(); c.strokeStyle = '#79c2dd'; c.lineWidth = 62; c.stroke();
+  c.save();
+  c.setLineDash([26, 44]); c.lineDashOffset = -state.elapsed * 36;
+  path(); c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 5; c.stroke();
+  c.restore();
+  /* stone arch bridge */
+  c.save();
+  c.translate(BRIDGE.x, BRIDGE.y); c.rotate(0.18);
+  rrect(c, -BRIDGE.w / 2, -BRIDGE.h / 2, BRIDGE.w, BRIDGE.h, 18, '#b8a88e');
+  rrect(c, -BRIDGE.w / 2 + 10, -BRIDGE.h / 2 + 10, BRIDGE.w - 20, BRIDGE.h - 20, 14, '#cbbc9e');
+  c.strokeStyle = 'rgba(90,74,52,0.55)'; c.lineWidth = 3;
+  for (let x = -BRIDGE.w / 2 + 28; x < BRIDGE.w / 2 - 10; x += 34) {
+    c.beginPath(); c.moveTo(x, -BRIDGE.h / 2 + 8); c.lineTo(x, BRIDGE.h / 2 - 8); c.stroke();
+  }
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    circle(c, sx * (BRIDGE.w / 2 - 16), sy * (BRIDGE.h / 2 - 16), 10, '#8a7658');
+    circle(c, sx * (BRIDGE.w / 2 - 16), sy * (BRIDGE.h / 2 - 16), 5, '#ffd76a');
+  }
+  c.restore();
+  label(c, 'Stone Arch Bridge', BRIDGE.x, BRIDGE.y - 96, 14);
+}
+function drawRoads(c) {
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const road of ROADS) {
+    const trace = () => {
+      c.beginPath(); c.moveTo(road[0][0], road[0][1]);
+      for (let i = 1; i < road.length; i++) c.lineTo(road[i][0], road[i][1]);
+    };
+    trace(); c.strokeStyle = '#c9ad7c'; c.lineWidth = 44; c.stroke();
+    trace(); c.strokeStyle = '#dec493'; c.lineWidth = 34; c.stroke();
+    c.save(); c.setLineDash([4, 30]);
+    trace(); c.strokeStyle = 'rgba(140,110,64,0.6)'; c.lineWidth = 4; c.stroke();
+    c.restore();
+  }
+}
+function drawRoute(c) {
+  const target = questTarget();
+  if (!target || !state.started) return;
+  c.save();
+  c.setLineDash([16, 14]);
+  c.lineDashOffset = -state.elapsed * 60;
+  c.beginPath(); c.moveTo(player.x, player.y); c.lineTo(target.x, target.y);
+  c.strokeStyle = 'rgba(60,40,8,0.65)'; c.lineWidth = 9; c.stroke();
+  c.strokeStyle = '#ffd76a'; c.lineWidth = 5; c.stroke();
+  c.restore();
+  const pulse = 1 + Math.sin(state.elapsed * 4) * 0.16;
+  c.save();
+  c.translate(target.x, target.y - 86); c.scale(pulse, pulse);
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 11 : 26, a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    i ? c.lineTo(x, y) : c.moveTo(x, y);
+  }
+  c.closePath();
+  c.fillStyle = '#ffd76a'; c.fill();
+  c.strokeStyle = '#8a5a12'; c.lineWidth = 3; c.stroke();
+  c.restore();
+  label(c, 'TARGET', target.x, target.y - 128, 13);
+}
+function drawTree(c, t) {
+  shadow(c, t.x + 8, t.y + t.r * 0.75, t.r * 1.05, t.r * 0.42);
+  c.fillStyle = '#6b4a2b';
+  c.fillRect(t.x - 4, t.y, 8, t.r * 0.8);
+  const greens = ['#2f6b3a', '#3a7d44', '#4c8f4e', '#5da357'];
+  circle(c, t.x, t.y - t.r * 0.35, t.r, greens[Math.floor(t.tone * 4) % 4]);
+  circle(c, t.x - t.r * 0.45, t.y - t.r * 0.05, t.r * 0.62, greens[(Math.floor(t.tone * 4) + 1) % 4]);
+  circle(c, t.x + t.r * 0.45, t.y - t.r * 0.1, t.r * 0.58, greens[(Math.floor(t.tone * 4) + 2) % 4]);
+  circle(c, t.x - t.r * 0.25, t.y - t.r * 0.62, t.r * 0.34, 'rgba(190,225,150,0.55)');
+}
+function drawPine(c, p) {
+  const s = p.s;
+  shadow(c, p.x + 7, p.y + 16 * s, 26 * s, 10 * s);
+  c.fillStyle = '#5a3d22'; c.fillRect(p.x - 3 * s, p.y, 6 * s, 20 * s);
+  for (let i = 0; i < 3; i++) {
+    const w = (44 - i * 11) * s, y = p.y + 6 * s - i * 24 * s;
+    c.beginPath();
+    c.moveTo(p.x - w / 2, y); c.lineTo(p.x + w / 2, y); c.lineTo(p.x, y - 40 * s);
+    c.closePath();
+    c.fillStyle = ['#1f5138', '#276544', '#2f7a50'][i]; c.fill();
+  }
+}
+function drawHouse(c, h) {
+  shadow(c, h.x + 10, h.y + h.h / 2 + 8, h.w * 0.58, 16);
+  rrect(c, h.x - h.w / 2, h.y - h.h / 2, h.w, h.h, 8, h.tone > 0.5 ? '#f2e3c6' : '#ecd9b8');
+  c.beginPath();
+  c.moveTo(h.x - h.w / 2 - 14, h.y - h.h / 2 + 6);
+  c.lineTo(h.x, h.y - h.h / 2 - 42);
+  c.lineTo(h.x + h.w / 2 + 14, h.y - h.h / 2 + 6);
+  c.closePath();
+  c.fillStyle = h.tone > 0.5 ? '#c65d33' : '#b84e2e'; c.fill();
+  c.strokeStyle = 'rgba(120,50,25,0.5)'; c.lineWidth = 3;
+  for (let i = -2; i <= 2; i++) {
+    c.beginPath();
+    c.moveTo(h.x + i * h.w / 5, h.y - h.h / 2 - 40 + Math.abs(i) * 9);
+    c.lineTo(h.x + i * h.w / 4.4, h.y - h.h / 2 + 4);
+    c.stroke();
+  }
+  rrect(c, h.x - 13, h.y + 2, 26, h.h / 2 - 2, 5, '#7a4a26');
+  circle(c, h.x + 7, h.y + h.h / 4, 3, '#ffd76a');
+  for (const sx of [-1, 1]) {
+    rrect(c, h.x + sx * h.w / 3.4 - 13, h.y - 8, 26, 24, 4, '#ffe9a8');
+    c.strokeStyle = '#8a6a42'; c.lineWidth = 3;
+    c.strokeRect(h.x + sx * h.w / 3.4 - 13, h.y - 8, 26, 24);
+  }
+}
+function drawStall(c, s) {
+  shadow(c, s.x + 6, s.y + 34, 52, 13);
+  rrect(c, s.x - 44, s.y - 6, 88, 40, 6, '#9a6a3f');
+  const cols = ['#e2703a', '#c75146', '#457b9d', '#7fb069', '#d9a441'];
+  const col = cols[Math.floor(s.tone * cols.length) % cols.length];
+  for (let i = 0; i < 6; i++) {
+    c.fillStyle = i % 2 ? '#fff3d6' : col;
+    c.beginPath();
+    c.moveTo(s.x - 54 + i * 18, s.y - 8);
+    c.lineTo(s.x - 45 + i * 18, s.y - 46);
+    c.lineTo(s.x - 27 + i * 18, s.y - 46);
+    c.lineTo(s.x - 36 + i * 18, s.y - 8);
+    c.closePath(); c.fill();
+  }
+  const goods = ['#f4a261', '#e63946', '#ffd76a', '#90be6d', '#f9c74f'];
+  for (let i = 0; i < 7; i++) circle(c, s.x - 34 + i * 11, s.y + 8 + (i % 2) * 10, 7, goods[i % goods.length]);
+}
+function drawLamp(c, l) {
+  c.strokeStyle = '#4a3826'; c.lineWidth = 5;
+  c.beginPath(); c.moveTo(l.x, l.y + 26); c.lineTo(l.x, l.y - 26); c.stroke();
+  const glow = c.createRadialGradient(l.x, l.y - 32, 2, l.x, l.y - 32, 42);
+  glow.addColorStop(0, 'rgba(255,214,120,0.75)');
+  glow.addColorStop(1, 'rgba(255,214,120,0)');
+  circle(c, l.x, l.y - 32, 42, glow);
+  rrect(c, l.x - 9, l.y - 44, 18, 24, 6, '#ffb84d');
+  c.strokeStyle = '#8a5a12'; c.lineWidth = 2;
+  c.strokeRect(l.x - 9, l.y - 44, 18, 24);
+}
+
+function drawLandmark(c, l) {
+  const { x, y } = l;
+  if (l.kind === 'market') {
+    ellipse(c, x, y + 26, 265, 185, 'rgba(222,196,147,0.55)');
+    ellipse(c, x, y + 26, 205, 140, 'rgba(232,210,165,0.6)');
+    /* fountain */
+    circle(c, x, y + 10, 58, '#b8a88e');
+    circle(c, x, y + 10, 46, '#79c2dd');
+    circle(c, x, y + 10, 15, '#d9c48f');
+    c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 3;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + state.elapsed * 0.6;
+      c.beginPath(); c.moveTo(x, y - 16);
+      c.quadraticCurveTo(x + Math.cos(a) * 26, y - 34, x + Math.cos(a) * 40, y + 8);
+      c.stroke();
+    }
+    /* lantern strings over the plaza */
+    for (let s = 0; s < 3; s++) {
+      const y0 = y - 150 + s * 62;
+      c.beginPath(); c.moveTo(x - 240, y0);
+      c.quadraticCurveTo(x, y0 + 52, x + 240, y0);
+      c.strokeStyle = 'rgba(74,56,38,0.8)'; c.lineWidth = 2.5; c.stroke();
+      for (let i = 1; i < 10; i++) {
+        const t = i / 10;
+        const lx = lerp(x - 240, x + 240, t);
+        const ly = y0 + Math.sin(t * Math.PI) * 40 + 12;
+        circle(c, lx, ly, 10, ['#ffb84d', '#e63946', '#ffd76a', '#f4a261'][i % 4]);
+        circle(c, lx - 3, ly - 3, 3.5, 'rgba(255,255,255,0.75)');
+      }
+    }
+  }
+  if (l.kind === 'windmill') {
+    shadow(c, x + 16, y + 92, 86, 20);
+    c.beginPath();
+    c.moveTo(x - 52, y + 92); c.lineTo(x - 30, y - 92); c.lineTo(x + 30, y - 92); c.lineTo(x + 52, y + 92);
+    c.closePath(); c.fillStyle = '#f2e3c6'; c.fill();
+    c.beginPath();
+    c.moveTo(x - 44, y - 88); c.lineTo(x, y - 138); c.lineTo(x + 44, y - 88);
+    c.closePath(); c.fillStyle = '#b84e2e'; c.fill();
+    rrect(c, x - 15, y + 38, 30, 54, 12, '#7a4a26');
+    rrect(c, x - 13, y - 52, 26, 30, 5, '#ffe9a8');
+    c.save();
+    c.translate(x, y - 96); c.rotate(state.elapsed * 0.55);
+    for (let i = 0; i < 4; i++) {
+      c.rotate(Math.PI / 2);
+      c.beginPath();
+      c.moveTo(0, 0); c.lineTo(16, -128); c.lineTo(52, -118); c.lineTo(30, -8);
+      c.closePath();
+      c.fillStyle = 'rgba(255,243,214,0.95)'; c.fill();
+      c.strokeStyle = '#8a6a42'; c.lineWidth = 3; c.stroke();
+    }
+    c.restore();
+    circle(c, x, y - 96, 13, '#7a4a26');
+    for (let i = 0; i < 16; i++) {
+      const a = rng() * 6.28;
+      circle(c, x + Math.cos(a) * rand(90, 190), y + 60 + Math.sin(a) * rand(20, 80), 6, '#f4d35e');
+    }
+  }
+  if (l.kind === 'lighthouse') {
+    ellipse(c, x, y + 70, 190, 90, 'rgba(160,150,135,0.8)');
+    shadow(c, x + 20, y + 96, 70, 17);
+    for (let i = 0; i < 5; i++) {
+      const w = 76 - i * 9, yy = y + 92 - i * 44;
+      c.fillStyle = i % 2 ? '#fff3d6' : '#e63946';
+      c.beginPath();
+      c.moveTo(x - w / 2, yy); c.lineTo(x - (w - 9) / 2, yy - 44);
+      c.lineTo(x + (w - 9) / 2, yy - 44); c.lineTo(x + w / 2, yy);
+      c.closePath(); c.fill();
+    }
+    rrect(c, x - 30, y - 158, 60, 34, 6, '#3d405b');
+    const beam = c.createRadialGradient(x, y - 141, 4, x, y - 141, 190);
+    beam.addColorStop(0, 'rgba(255,230,150,0.95)');
+    beam.addColorStop(1, 'rgba(255,230,150,0)');
+    circle(c, x, y - 141, 190, beam);
+    circle(c, x, y - 141, 17, '#ffe9a8');
+    c.beginPath();
+    c.moveTo(x - 38, y - 156); c.lineTo(x, y - 196); c.lineTo(x + 38, y - 156);
+    c.closePath(); c.fillStyle = '#3d405b'; c.fill();
+    rrect(c, x - 13, y + 48, 26, 44, 10, '#5a3d22');
+  }
+  if (l.kind === 'waterfall') {
+    ellipse(c, x, y + 96, 210, 86, '#79c2dd');
+    ellipse(c, x, y + 96, 160, 60, '#9fd4ea');
+    c.beginPath();
+    c.moveTo(x - 170, y + 110); c.lineTo(x - 120, y - 170); c.lineTo(x + 130, y - 170); c.lineTo(x + 180, y + 110);
+    c.closePath(); c.fillStyle = '#8d99ae'; c.fill();
+    c.beginPath();
+    c.moveTo(x - 120, y - 170); c.lineTo(x - 40, y + 110); c.lineTo(x - 170, y + 110);
+    c.closePath(); c.fillStyle = '#7d8aa0'; c.fill();
+    const fall = c.createLinearGradient(x, y - 170, x, y + 100);
+    fall.addColorStop(0, '#cdeffd'); fall.addColorStop(1, '#5aa7c7');
+    rrect(c, x - 44, y - 172, 88, 272, 30, fall);
+    c.save();
+    c.setLineDash([30, 22]); c.lineDashOffset = -state.elapsed * 130;
+    c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 6;
+    for (const off of [-26, 0, 26]) {
+      c.beginPath(); c.moveTo(x + off, y - 160); c.lineTo(x + off, y + 92); c.stroke();
+    }
+    c.restore();
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI;
+      circle(c, x + Math.cos(a) * rand(50, 105), y + 96 - Math.sin(a) * rand(6, 30),
+        rand(9, 20), 'rgba(255,255,255,0.75)');
+    }
+    circle(c, x - 150, y - 150, 46, '#3a7d44');
+    circle(c, x + 155, y - 142, 52, '#2f6b3a');
+  }
+  if (l.kind === 'shrine') {
+    /* torii gate */
+    c.fillStyle = '#c75146';
+    c.fillRect(x - 86, y - 118, 16, 150); c.fillRect(x + 70, y - 118, 16, 150);
+    rrect(c, x - 118, y - 142, 236, 20, 8, '#a83e35');
+    rrect(c, x - 92, y - 96, 184, 14, 6, '#c75146');
+    /* shrine house */
+    shadow(c, x + 8, y + 66, 92, 16);
+    rrect(c, x - 74, y - 34, 148, 96, 8, '#f7ead2');
+    c.beginPath();
+    c.moveTo(x - 96, y - 30); c.lineTo(x, y - 92); c.lineTo(x + 96, y - 30);
+    c.closePath(); c.fillStyle = '#5a4632'; c.fill();
+    rrect(c, x - 24, y + 2, 48, 60, 6, '#7a4a26');
+    circle(c, x, y - 52, 15, '#ffd76a');
+    for (const sx of [-1, 1]) drawLamp(c, { x: x + sx * 118, y: y + 42 });
+  }
+  if (l.kind === 'harbor') {
+    ellipse(c, x + 130, y + 60, 330, 200, '#5aa7c7');
+    ellipse(c, x + 130, y + 60, 270, 155, '#79c2dd');
+    c.fillStyle = '#9a6a3f';
+    c.fillRect(x - 40, y + 6, 300, 34);
+    c.strokeStyle = 'rgba(90,60,30,0.6)'; c.lineWidth = 3;
+    for (let i = 0; i < 9; i++) {
+      c.beginPath(); c.moveTo(x - 20 + i * 34, y + 6); c.lineTo(x - 20 + i * 34, y + 40); c.stroke();
+    }
+    for (const [bx, by, col] of [[x + 90, y + 110, '#e63946'], [x + 230, y + 150, '#457b9d'], [x + 40, y + 185, '#f4a261']]) {
+      const bob = Math.sin(state.elapsed * 1.6 + bx) * 4;
+      c.beginPath();
+      c.moveTo(bx - 58, by + bob); c.lineTo(bx + 58, by + bob);
+      c.lineTo(bx + 36, by + 30 + bob); c.lineTo(bx - 36, by + 30 + bob);
+      c.closePath(); c.fillStyle = col; c.fill();
+      c.strokeStyle = '#5a3d22'; c.lineWidth = 5;
+      c.beginPath(); c.moveTo(bx, by + bob); c.lineTo(bx, by - 92 + bob); c.stroke();
+      c.beginPath();
+      c.moveTo(bx + 4, by - 88 + bob); c.lineTo(bx + 4, by - 8 + bob); c.lineTo(bx + 48, by - 8 + bob);
+      c.closePath(); c.fillStyle = '#fff8e7'; c.fill();
+    }
+    for (let i = 0; i < 6; i++) {
+      rrect(c, x - 130 + (i % 3) * 44, y - 70 + Math.floor(i / 3) * 44, 40, 40, 5,
+        ['#bc6c25', '#9a6a3f', '#7a4a26'][i % 3]);
+    }
+  }
+  if (l.kind === 'terraces') {
+    rrect(c, x - 52, y - 96, 104, 62, 8, '#f2e3c6');
+    c.beginPath();
+    c.moveTo(x - 68, y - 92); c.lineTo(x, y - 138); c.lineTo(x + 68, y - 92);
+    c.closePath(); c.fillStyle = '#7fb069'; c.fill();
+    rrect(c, x - 14, y - 62, 28, 28, 5, '#7a4a26');
+  }
+  if (l.kind === 'village') {
+    ellipse(c, x, y + 40, 250, 150, 'rgba(222,196,147,0.5)');
+    circle(c, x, y + 30, 40, '#b8a88e');
+    circle(c, x, y + 30, 30, '#79c2dd');
+  }
+  if (l.kind === 'pines') {
+    ellipse(c, x, y + 30, 260, 150, 'rgba(45,90,55,0.35)');
+  }
+  label(c, l.name, x, y - (l.kind === 'lighthouse' ? 228 : l.kind === 'windmill' ? 252 : 168), 16);
+}
+function drawCharacter(c, x, y, color, walk, moving, isPlayer = false, carrying = false) {
+  shadow(c, x + 4, y + 24, 20, 8);
+  const bob = moving ? Math.abs(Math.sin(walk)) * 4 : Math.sin(state.elapsed * 2 + x) * 1.2;
+  const legSwing = moving ? Math.sin(walk) * 11 : 0;
+  c.strokeStyle = '#3d405b'; c.lineWidth = 8; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x - 6, y + 6 - bob); c.lineTo(x - 6 + legSwing, y + 24); c.stroke();
+  c.beginPath(); c.moveTo(x + 6, y + 6 - bob); c.lineTo(x + 6 - legSwing, y + 24); c.stroke();
+  /* body tunic */
+  c.beginPath();
+  c.moveTo(x - 15, y + 10 - bob); c.lineTo(x - 11, y - 24 - bob);
+  c.lineTo(x + 11, y - 24 - bob); c.lineTo(x + 15, y + 10 - bob);
+  c.closePath(); c.fillStyle = color; c.fill();
+  c.fillStyle = 'rgba(255,243,214,0.9)';
+  c.fillRect(x - 12, y - 4 - bob, 24, 6);
+  /* arms */
+  c.strokeStyle = color; c.lineWidth = 7;
+  c.beginPath(); c.moveTo(x - 12, y - 18 - bob); c.lineTo(x - 20, y + 2 - bob + legSwing * 0.5); c.stroke();
+  c.beginPath(); c.moveTo(x + 12, y - 18 - bob); c.lineTo(x + 20, y + 2 - bob - legSwing * 0.5); c.stroke();
+  /* head + hat */
+  circle(c, x, y - 38 - bob, 13, '#f2c49b');
+  c.beginPath(); c.ellipse(x, y - 47 - bob, 24, 8, 0, 0, Math.PI * 2);
+  c.fillStyle = isPlayer ? '#e9c46a' : '#d9c48f'; c.fill();
+  c.beginPath(); c.ellipse(x, y - 52 - bob, 13, 8, 0, Math.PI, Math.PI * 2);
+  c.fillStyle = isPlayer ? '#f4d35e' : '#c9ad7c'; c.fill();
+  circle(c, x - 4.5, y - 38 - bob, 1.8, '#2b2118');
+  circle(c, x + 4.5, y - 38 - bob, 1.8, '#2b2118');
+  if (carrying) {
+    const glow = c.createRadialGradient(x + 24, y - 14 - bob, 2, x + 24, y - 14 - bob, 34);
+    glow.addColorStop(0, 'rgba(255,214,120,0.9)');
+    glow.addColorStop(1, 'rgba(255,214,120,0)');
+    circle(c, x + 24, y - 14 - bob, 34, glow);
+    rrect(c, x + 15, y - 26 - bob, 18, 24, 6, '#ffb84d');
+    c.strokeStyle = '#8a5a12'; c.lineWidth = 2;
+    c.strokeRect(x + 15, y - 26 - bob, 18, 24);
+  }
+  if (isPlayer) {
+    c.beginPath(); c.arc(x, y + 4, 30, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(255,215,106,0.85)'; c.lineWidth = 3;
+    c.setLineDash([7, 7]); c.lineDashOffset = -state.elapsed * 22; c.stroke();
+    c.setLineDash([]);
+  }
+}
+function drawScooter(c, s) {
+  c.save();
+  c.translate(s.x, s.y); c.rotate(s.angle);
+  shadow(c, 4, 16, 42, 12);
+  circle(c, -30, 10, 14, '#2b2118'); circle(c, -30, 10, 6, '#d9d9d9');
+  circle(c, 34, 10, 14, '#2b2118'); circle(c, 34, 10, 6, '#d9d9d9');
+  c.beginPath();
+  c.moveTo(-34, 6); c.quadraticCurveTo(-10, -16, 18, -8);
+  c.quadraticCurveTo(38, -4, 36, 8); c.lineTo(10, 12); c.lineTo(-22, 12);
+  c.closePath(); c.fillStyle = '#e2703a'; c.fill();
+  rrect(c, -26, -22, 34, 12, 6, '#5a3d22');
+  c.strokeStyle = '#3d405b'; c.lineWidth = 5; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(30, -6); c.lineTo(42, -30); c.stroke();
+  c.beginPath(); c.moveTo(42, -30); c.lineTo(32, -38); c.stroke();
+  circle(c, 44, -24, 7, '#ffe9a8');
+  rrect(c, -46, -34, 26, 24, 5, '#bc6c25');
+  circle(c, -33, -22, 7, '#ffd76a');
+  c.restore();
+}
+
+function visible(cam, x, y, pad = 220) {
+  return x > cam.x - pad && x < cam.x + cam.vw + pad && y > cam.y - pad && y < cam.y + cam.vh + pad;
+}
+function render() {
+  const cam = camera();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#578a42';
+  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.scale(cam.zoom, cam.zoom);
+  ctx.translate(-cam.x, -cam.y);
+  drawGround(ctx, cam);
+  drawRiver(ctx);
+  drawRoads(ctx);
+  for (const f of flowers) {
+    if (!visible(cam, f.x, f.y, 30)) continue;
+    circle(ctx, f.x, f.y, 3.2, ['#fff3d6', '#ffd76a', '#f4a6c0', '#ffffff'][Math.floor(f.tone * 4) % 4]);
+  }
+  for (const r of rocks) {
+    if (!visible(cam, r.x, r.y, 60)) continue;
+    ellipse(ctx, r.x, r.y, r.r, r.r * 0.62, '#9aa5a1');
+    ellipse(ctx, r.x - r.r * 0.25, r.y - r.r * 0.22, r.r * 0.55, r.r * 0.34, '#b7c0bb');
+  }
+  drawRoute(ctx);
+  const drawables = [];
+  for (const t of trees) if (visible(cam, t.x, t.y)) drawables.push({ y: t.y, fn: () => drawTree(ctx, t) });
+  for (const p of pines) if (visible(cam, p.x, p.y)) drawables.push({ y: p.y, fn: () => drawPine(ctx, p) });
+  for (const h of houses) if (visible(cam, h.x, h.y, 320)) drawables.push({ y: h.y + h.h / 2, fn: () => drawHouse(ctx, h) });
+  for (const s of stalls) if (visible(cam, s.x, s.y, 320)) drawables.push({ y: s.y + 34, fn: () => drawStall(ctx, s) });
+  for (const l of lamps) if (visible(cam, l.x, l.y, 120)) drawables.push({ y: l.y + 26, fn: () => drawLamp(ctx, l) });
+  for (const l of LANDMARKS) if (visible(cam, l.x, l.y, 620)) drawables.push({ y: l.y + 40, fn: () => drawLandmark(ctx, l) });
+  for (const c of coins) {
+    if (c.taken || !visible(cam, c.x, c.y, 80)) continue;
+    drawables.push({ y: c.y, fn: () => {
+      const bob = Math.sin(state.elapsed * 3 + c.phase) * 5;
+      const glow = ctx.createRadialGradient(c.x, c.y - 16 + bob, 2, c.x, c.y - 16 + bob, 30);
+      glow.addColorStop(0, 'rgba(255,214,120,0.85)');
+      glow.addColorStop(1, 'rgba(255,214,120,0)');
+      circle(ctx, c.x, c.y - 16 + bob, 30, glow);
+      rrect(ctx, c.x - 9, c.y - 28 + bob, 18, 24, 6, '#ffd76a');
+      ctx.strokeStyle = '#8a5a12'; ctx.lineWidth = 2;
+      ctx.strokeRect(c.x - 9, c.y - 28 + bob, 18, 24);
+    } });
+  }
+  if (!scooter.ridden && visible(cam, scooter.x, scooter.y, 160)) {
+    drawables.push({ y: scooter.y + 14, fn: () => drawScooter(ctx, scooter) });
+  }
+  for (const n of npcs) {
+    if (!visible(cam, n.x, n.y, 200)) continue;
+    drawables.push({ y: n.y + 24, fn: () => {
+      drawCharacter(ctx, n.x, n.y, n.color, n.walk, dist(n.x, n.y, n.tx, n.ty) > 6);
+      label(ctx, n.name, n.x, n.y - 78, 12.5);
+      if (state.started && dist(player.x, player.y, n.x, n.y) < 150) {
+        ctx.font = '13px Georgia, serif';
+        const w = Math.min(300, ctx.measureText(n.line).width + 26);
+        rrect(ctx, n.x - w / 2, n.y - 132, w, 34, 12, 'rgba(255,248,231,0.95)');
+        ctx.fillStyle = '#3d2c14'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(n.line, n.x, n.y - 115, w - 16);
+      }
+    } });
+  }
+  drawables.push({ y: player.y + 24, fn: () => {
+    if (scooter.ridden) {
+      drawScooter(ctx, scooter);
+      drawCharacter(ctx, player.x - 4, player.y - 26, '#e2703a', player.walk, false, true, state.carrying);
+    } else {
+      drawCharacter(ctx, player.x, player.y, '#e2703a', player.walk, player.moving, true, state.carrying);
+    }
+    label(ctx, 'You · courier', player.x, player.y - (scooter.ridden ? 118 : 92), 12.5);
+  } });
+  drawables.sort((a, b) => a.y - b.y);
+  for (const d of drawables) d.fn();
+  /* click marker */
+  if (state.clickTarget) {
+    ctx.beginPath(); ctx.arc(state.clickTarget.x, state.clickTarget.y, 16, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffd76a'; ctx.lineWidth = 3; ctx.stroke();
+    circle(ctx, state.clickTarget.x, state.clickTarget.y, 4, '#ffd76a');
+  }
+  /* cloud shadows + fireflies */
+  for (const c of clouds) {
+    if (!visible(cam, c.x, c.y, c.r)) continue;
+    ellipse(ctx, c.x, c.y, c.r, c.r * 0.42, 'rgba(30,60,35,0.13)');
+  }
+  const dusk = Math.max(0, Math.sin((state.dayTime - 0.55) * Math.PI * 2)) * 0.16;
+  if (dusk > 0.01) {
+    ctx.fillStyle = `rgba(38,32,84,${dusk})`;
+    ctx.fillRect(cam.x - 40, cam.y - 40, cam.vw + 80, cam.vh + 80);
+  }
+  for (const f of fireflies) {
+    if (!visible(cam, f.x, f.y, 40)) continue;
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(state.elapsed * 2 + f.phase));
+    circle(ctx, f.x, f.y, 3, `rgba(255,230,150,${tw})`);
+  }
+  /* swallows circling the valley thermals */
+  ctx.strokeStyle = 'rgba(43,33,24,0.75)';
+  ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const cx = 620 + Math.cos(state.elapsed * 0.11 + i * 2.4) * (900 + i * 190);
+    const cy = 980 + Math.sin(state.elapsed * 0.09 + i * 1.7) * 560;
+    if (!visible(cam, cx, cy, 80)) continue;
+    const flap = Math.sin(state.elapsed * 9 + i * 1.9) * 7;
+    ctx.beginPath();
+    ctx.moveTo(cx - 15, cy + flap);
+    ctx.quadraticCurveTo(cx - 5, cy - 6, cx, cy);
+    ctx.quadraticCurveTo(cx + 5, cy - 6, cx + 15, cy + flap);
+    ctx.stroke();
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawMinimap();
+}
+function mapPoint(c, x, y, w, h) {
+  return [x / WORLD.w * w, y / WORLD.h * h];
+}
+function drawMapBase(c, w, h, parchment) {
+  c.fillStyle = parchment ? '#e9d9ae' : '#2d5a34';
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = parchment ? 'rgba(127,176,105,0.5)' : 'rgba(110,165,90,0.55)';
+  c.fillRect(0, h * 0.62, w, h * 0.38);
+  /* river */
+  c.beginPath();
+  RIVER.forEach((p, i) => {
+    const [x, y] = mapPoint(c, p[0], p[1], w, h);
+    i ? c.lineTo(x, y) : c.moveTo(x, y);
+  });
+  c.strokeStyle = parchment ? '#6db3d6' : '#79c2dd';
+  c.lineWidth = Math.max(3, w / 130); c.lineCap = 'round'; c.stroke();
+  /* roads */
+  c.strokeStyle = parchment ? '#c9ad7c' : 'rgba(222,196,147,0.8)';
+  c.lineWidth = Math.max(2, w / 260);
+  for (const road of ROADS) {
+    c.beginPath();
+    road.forEach((p, i) => {
+      const [x, y] = mapPoint(c, p[0], p[1], w, h);
+      i ? c.lineTo(x, y) : c.moveTo(x, y);
+    });
+    c.stroke();
+  }
+  /* route */
+  const target = questTarget();
+  if (target && state.started) {
+    const [px, py] = mapPoint(c, player.x, player.y, w, h);
+    const [tx, ty] = mapPoint(c, target.x, target.y, w, h);
+    c.save();
+    c.setLineDash([7, 6]);
+    c.beginPath(); c.moveTo(px, py); c.lineTo(tx, ty);
+    c.strokeStyle = parchment ? '#8a5a12' : 'rgba(60,40,8,0.8)';
+    c.lineWidth = Math.max(3, w / 190); c.stroke();
+    c.strokeStyle = '#ffd76a'; c.lineWidth = Math.max(2, w / 300); c.stroke();
+    c.restore();
+  }
+  for (const l of LANDMARKS) {
+    const [x, y] = mapPoint(c, l.x, l.y, w, h);
+    circle(c, x, y, Math.max(3.5, w / 170), l.color);
+    c.strokeStyle = parchment ? '#fff8e7' : '#17351f'; c.lineWidth = 1.6; c.stroke();
+  }
+  if (target && state.started) {
+    const [tx, ty] = mapPoint(c, target.x, target.y, w, h);
+    c.save(); c.translate(tx, ty - Math.max(10, w / 60));
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = (i % 2 ? 0.45 : 1) * Math.max(8, w / 70);
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath(); c.fillStyle = '#ffd76a'; c.fill();
+    c.strokeStyle = '#8a5a12'; c.lineWidth = 1.6; c.stroke();
+    c.restore();
+  }
+  const [px, py] = mapPoint(c, player.x, player.y, w, h);
+  circle(c, px, py, Math.max(4.5, w / 150), '#ffffff');
+  circle(c, px, py, Math.max(3, w / 220), '#e2703a');
+}
+function drawMinimap() {
+  drawMapBase(mctx, minimap.width, minimap.height, false);
+}
+function drawBigMap() {
+  const w = bigmap.width, h = bigmap.height;
+  drawMapBase(bctx, w, h, true);
+  for (const l of LANDMARKS) {
+    const [x, y] = mapPoint(bctx, l.x, l.y, w, h);
+    label(bctx, l.name, clamp(x, 92, w - 92), clamp(y - 26, 20, h - 20), 13.5);
+  }
+  const target = questTarget();
+  if (target) {
+    const [x, y] = mapPoint(bctx, target.x, target.y, w, h);
+    label(bctx, 'TARGET', clamp(x, 60, w - 60), clamp(y - 58, 20, h - 20), 12.5);
+  }
+  bctx.font = 'italic 15px Georgia, serif';
+  bctx.fillStyle = '#6b5326'; bctx.textAlign = 'right';
+  bctx.fillText('River Sunda ≈', w - 26, h * 0.52);
+  bctx.textAlign = 'left';
+  bctx.fillText('✦ north', 24, 34);
+}
+/* ---------- screenshot staging + main loop ---------- */
+function stageShot() {
+  const shot = new URLSearchParams(location.search).get('shot');
+  if (!shot) return;
+  if (shot === 'start') {
+    player.x = 620; player.y = 1265;
+    return;
+  }
+  startGame();
+  $('banner').style.display = 'none';
+  if (shot === 'play') {
+    player.x = 700; player.y = 1295;
+    scooter.ridden = true;
+    scooter.x = player.x; scooter.y = player.y; scooter.angle = -0.5;
+    player.angle = -0.5;
+    state.phase = 'deliver'; state.carrying = true;
+    refreshQuestHud();
+  }
+  if (shot === 'map') {
+    player.x = 1180; player.y = 1060;
+    state.phase = 'deliver'; state.carrying = true;
+    refreshQuestHud();
+    toggleMap(true);
+  }
+  if (shot === 'quest') {
+    const mill = byId('windmill');
+    player.x = mill.x - 60; player.y = mill.y + 150;
+    scooter.x = player.x + 90; scooter.y = player.y + 30; scooter.angle = 0.4;
+    state.phase = 'deliver'; state.carrying = true;
+    refreshQuestHud();
+    showBanner('AMBER WINDMILL', 'Press E to deliver the miller\u2019s lantern.', 999);
+  }
+}
+stageShot();
+refreshQuestHud();
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
